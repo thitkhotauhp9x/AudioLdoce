@@ -1,32 +1,12 @@
 import contextlib
-import importlib
 import os
-import subprocess
-import sys
 import tempfile
+from collections.abc import Generator
 from pathlib import Path
-from typing import Generator
 from urllib.parse import urlparse
 
-ROOT = Path(__file__).parent
-VENDOR_PATH = Path(__file__).parent / "vendor"
-
-if not VENDOR_PATH.exists():
-    subprocess.run(
-        [sys.executable, "-m", "pip", "install", "requests", "-t", "vendor/"],
-        cwd=ROOT.as_posix(),
-    )
-
-    subprocess.run(
-        [sys.executable, "-m", "pip", "install", "beautifulsoup4", "-t", "vendor/"],
-        cwd=ROOT.as_posix(),
-    )
-
-if VENDOR_PATH.as_posix() not in sys.path:
-    sys.path.insert(0, VENDOR_PATH.as_posix())
-
-requests = importlib.import_module("requests")
-bs4 = importlib.import_module("bs4")
+import bs4
+import requests
 
 
 class LDOCEClient:
@@ -43,7 +23,7 @@ class LDOCEClient:
         res.raise_for_status()
         return res.text
 
-    def get_examples(self, word: str) -> list[dict[str, str]]:
+    def get_examples(self, word: str) -> list[dict[str, str | None]]:
         html = self.fetch_page(word)
         soup = bs4.BeautifulSoup(html, "html.parser")
 
@@ -51,11 +31,15 @@ class LDOCEClient:
 
         for ex in soup.select("span.EXAMPLE"):
             speaker = ex.select_one("span.speaker")
-            audio = speaker.get("data-src-mp3") if speaker else None
+            audio = str(speaker.get("data-src-mp3")) if speaker else None
 
-            text = ex.get_text(strip=True)
+            text = ex.get_text()
 
             results.append({"text": text, "audio": audio})
+
+        for ex in soup.select("span.exa"):
+            text = ex.get_text()
+            results.append({"text": text, "audio": None})
 
         return results
 

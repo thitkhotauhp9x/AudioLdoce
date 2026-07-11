@@ -8,7 +8,8 @@ authors = [
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "aqt[qt6] (>=25.9.4,<26.0.0)"
+    "aqt[qt6] (>=25.9.4,<26.0.0)",
+    "gtts (>=2.5.4,<3.0.0)"
 ]
 
 [tool.poetry]
@@ -23,5 +24,9 @@ dev = [
     "ruff (>=0.15.13,<0.16.0)",
     "mypy (>=2.1.0,<3.0.0)",
     "pylint (>=4.0.5,<5.0.0)",
-    "pyright (>=1.1.409,<2.0.0)"
+    "pyright (>=1.1.409,<2.0.0)",
+    "pytest (>=9.1.1,<10.0.0)",
+    "pre-commit (>=4.6.0,<5.0.0)",
+    "pyupdate (>=1.4.0,<2.0.0)",
+    "pyupgrade (>=3.21.2,<4.0.0)"
 ]
