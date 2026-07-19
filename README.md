@@ -1,10 +1,6 @@
-```shell
-cd ./src/audio_ldoce
-poetry run python -m run
-```
-
 ## Sharing via AnkiWeb
 
 ```shell
-cd ./src/audio_ldoce && zip -r ../audio_ldoce.ankiaddon *
+poetry run build
 ```
+Sẽ tạo ra file audio_ldoce.ankiaddon sử dụng file này để upload lên AnkiWeb
