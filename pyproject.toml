@@ -12,7 +12,10 @@ dependencies = [
 ]
 
 [tool.poetry]
-packages = [{include = "audio_ldoce", from = "src"}]
+packages = [{include = "audio_ldoce", from = "src"}, {include = "build", from = "src"}]
+
+[tool.poetry.scripts]
+build = "build.main:main"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
