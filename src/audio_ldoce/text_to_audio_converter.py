@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Generator
 
-from audio_ldoce.importer import gtts
+from .importer import gtts
 
 
 @contextlib.contextmanager

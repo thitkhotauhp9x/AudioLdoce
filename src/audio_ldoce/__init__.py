@@ -14,10 +14,17 @@ def setup_anki_model(model_name: str, card_name: str):
 
         if not model:
             model = col.models.new(model_name)
-            model["flds"] = [{"name": "Front"}, {"name": "Back"}]
+
+            field_front = col.models.new_field("Front")
+            col.models.add_field(model, field_front)
+
+            field_back = col.models.new_field("Back")
+            col.models.add_field(model, field_back)
+
             model["tmpls"] = [
                 {"name": card_name, "qfmt": "{{Front}}", "afmt": "{{Back}}"}
             ]
+
             col.models.add(model)
         return model
     return None
