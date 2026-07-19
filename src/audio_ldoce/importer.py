@@ -19,8 +19,9 @@ def install_packages(packages: list[str]) -> None:
             )
 
 
-install_packages(["requests", "beautifulsoup4", "gTTS"])
+install_packages(["requests", "beautifulsoup4", "gTTS", "googletrans"])
 
 requests = importlib.import_module("requests")
 bs4 = importlib.import_module("bs4")
 gtts = importlib.import_module("gtts")
+googletrans = importlib.import_module("googletrans")
