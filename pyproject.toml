@@ -9,7 +9,6 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "aqt[qt6] (>=25.9.4,<26.0.0)",
-    "gtts (>=2.5.4,<3.0.0)"
 ]
 
 [tool.poetry]

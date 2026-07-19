@@ -1,8 +1,8 @@
 import contextlib
 import os
-import tempfile
 from collections.abc import Generator
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 
 import bs4
@@ -51,7 +51,7 @@ class LDOCEClient:
         res = self._session.get(url, timeout=self._timeout)
         res.raise_for_status()
 
-        with tempfile.TemporaryDirectory() as tmpdir:
+        with TemporaryDirectory() as tmpdir:
             path = Path(tmpdir) / filename
             path.write_bytes(res.content)
             yield path
