@@ -1,7 +1,7 @@
 import pytest
 from googletrans.models import Translated
 
-from audio_ldoce.translator import translate_text
+from tests.translator import translate_text
 
 
 @pytest.mark.asyncio

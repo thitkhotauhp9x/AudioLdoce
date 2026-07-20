@@ -1,4 +1,4 @@
-from .importer import googletrans
+from audio_ldoce.importer import googletrans
 
 
 async def translate_text(text: str):

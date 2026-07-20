@@ -21,10 +21,21 @@ def setup_anki_model(model_name: str, card_name: str):
             col.models.add_field(model, field_back)
 
             model["tmpls"] = [
-                {"name": card_name, "qfmt": "{{Front}}", "afmt": "{{Back}}"}
+                {
+                    "name": card_name,
+                    "qfmt": "{{Front}}",
+                    "afmt": "{{FrontSide}}<hr id=answer>{{Back}}",
+                }
             ]
 
             col.models.add(model)
+        else:
+            # Update model
+            # model["tmpls"] = [
+            #     {"name": card_name, "qfmt": "{{Front}}", "afmt": "{{FrontSide}}<hr id=answer>{{Back}}"}
+            # ]
+            # col.models.save(model)
+            pass
         return model
     return None
 
