@@ -1,6 +1,17 @@
+from pathlib import Path
+
 from anki.notes import Note
 from aqt import mw
-from aqt.qt import QAction, QInputDialog
+from aqt.qt import QAction
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QDialog,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QPushButton,
+    QVBoxLayout,
+)
 
 from .ldoce_client import LDOCEClient
 from .text_to_audio_converter import convert_text_to_audio
@@ -49,8 +60,7 @@ def create_card(word: str, audio_filename: str) -> None:
 
         note["Front"] = f"[sound:{audio_filename}]"
         note["Back"] = word
-
-        query = f'"Front:[sound:{audio_filename}]" "Back:{word}"'
+        query = f'note:"English_Listening" "Front:[sound:{audio_filename}]"'
 
         duplicate_notes = col.find_notes(query)
 
@@ -60,31 +70,65 @@ def create_card(word: str, audio_filename: str) -> None:
             deck_id = col.decks.current()["id"]
 
             col.add_note(note, deck_id)
-            mw.reset()
+            # mw.reset()
 
 
 def add_cards():
-    word, ok = QInputDialog.getText(None, "Nhập từ", "Word:")
+    dialog = QDialog(mw)
+    dialog.setWindowTitle("Add tests")
+    word_label = QLabel("Word:", dialog)
+    word_input = QLineEdit(dialog)
+    option = QCheckBox(
+        "Tạo audio cho những câu không lấy được audio",
+        dialog,
+    )
+    submit_button = QPushButton("Xác nhận", dialog)
+    result_label = QLabel("Danh sách thẻ đã thêm:", dialog)
+    result_list = QListWidget(dialog)
 
-    if not ok or not word:
-        return
+    def on_submit():
+        word = word_input.text().strip()
+        is_create_audio = option.isChecked()
 
-    client = LDOCEClient()
-    examples = client.get_examples(word.strip())
+        client = LDOCEClient()
+        examples = client.get_examples(word.strip())
 
-    for example in examples:
-        text = example["text"]
-        audio = example["audio"]
-        if text:
-            if audio:
-                cm = client.download_audio(audio)
-            else:
-                cm = convert_text_to_audio(text, "en")
-            with cm as audio_file:
-                if mw.col:
-                    media = mw.col.media
-                    filename = media.add_file(audio_file.as_posix())
-                    create_card(text, filename)
+        result_list.clear()
+        for example in examples:
+            text = example["text"]
+            audio = example["audio"]
+
+            if text:
+                if audio:
+                    with client.download_audio(audio) as audio_file:
+                        if mw.col:
+                            result_list.addItem(f"{text.strip()}")
+                            media = mw.col.media
+                            filename = media.add_file(audio_file.as_posix())
+                            create_card(text, filename)
+                            mw.reset()
+                elif is_create_audio:
+                    with convert_text_to_audio(text, "en") as audio_file:
+                        if mw.col and isinstance(audio_file, Path):
+                            result_list.addItem(f"{text.strip()}")
+                            media = mw.col.media
+                            filename = media.add_file(audio_file.as_posix())
+                            create_card(text, filename)
+                            mw.reset()
+                else:
+                    pass
+
+    submit_button.clicked.connect(on_submit)
+
+    layout = QVBoxLayout(dialog)
+    layout.addWidget(word_label)
+    layout.addWidget(word_input)
+    layout.addWidget(option)
+    layout.addWidget(submit_button)
+    layout.addWidget(result_label)
+    layout.addWidget(result_list)
+
+    dialog.exec()
 
 
 def main():
