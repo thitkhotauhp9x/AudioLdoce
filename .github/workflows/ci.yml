@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Code quality (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.13"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          version: "2.1.4"
+          virtualenvs-in-project: true
+      - name: Install dependencies
+        run: poetry install --with dev --sync
+      - name: Ruff lint
+        run: poetry run ruff check .
+      - name: Ruff format check
+        run: poetry run ruff format --check .
+      - name: Mypy
+        run: poetry run mypy src tests --check-untyped-defs --ignore-missing-imports
+      - name: Pyright
+        run: poetry run pyright
+      - name: Pylint
+        run: poetry run pylint src tests --disable=missing-module-docstring,missing-class-docstring,missing-function-docstring
+
+  tests:
+    name: Tests (offline-safe)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          version: "2.1.4"
+          virtualenvs-in-project: true
+      - name: Install dependencies
+        run: poetry install --with dev --sync
+      - name: Run offline-safe tests
+        run: poetry run pytest -q tests/test_hash.py
+
+  build:
+    name: Build Anki add-on
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          version: "2.1.4"
+          virtualenvs-in-project: true
+      - name: Install dependencies
+        run: poetry install --with dev --sync
+      - name: Build add-on
+        run: poetry run build
+      - name: Validate add-on archive
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          archive = Path("src/audio_ldoce.ankiaddon")
+          if not archive.is_file():
+              raise SystemExit(f"Build output missing: {archive}")
+
+          with ZipFile(archive) as package:
+              names = package.namelist()
+              if not names:
+                  raise SystemExit("Build output is empty")
+              required = {"__init__.py", "manifest.json"}
+              missing = required.difference(names)
+              if missing:
+                  raise SystemExit(f"Missing required package files: {sorted(missing)}")
+              bad = package.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt ZIP member: {bad}")
+
+          print(f"Validated {archive} ({archive.stat().st_size} bytes)")
+          PY
+      - name: Upload add-on artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-ldoce-ankiaddon
+          path: src/audio_ldoce.ankiaddon
+          if-no-files-found: error
+          retention-days: 14
