@@ -2,6 +2,9 @@ from pathlib import Path
 
 from anki.notes import Note
 from aqt import mw
+
+# Anki re-exports Qt symbols dynamically; Pylint cannot resolve these imports.
+# pylint: disable=no-name-in-module
 from aqt.qt import QAction
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -43,7 +46,11 @@ def setup_anki_model(model_name: str, card_name: str):
         else:
             # Update model
             # model["tmpls"] = [
-            #     {"name": card_name, "qfmt": "{{Front}}", "afmt": "{{FrontSide}}<hr id=answer>{{Back}}"}
+            #     {
+            #         "name": card_name,
+            #         "qfmt": "{{Front}}",
+            #         "afmt": "{{FrontSide}}<hr id=answer>{{Back}}",
+            #     }
             # ]
             # col.models.save(model)
             pass

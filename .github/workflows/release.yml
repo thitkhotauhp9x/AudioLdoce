@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: snok/install-poetry@v1
+        with:
+          version: "2.4.1"
+          virtualenvs-in-project: true
+      - name: Install dependencies
+        run: poetry install --with dev --sync
+      - name: Build add-on
+        run: poetry run build
+      - name: Validate ZIP
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          archive = Path("src/audio_ldoce.ankiaddon")
+          if not archive.is_file():
+              raise SystemExit(f"Missing build output: {archive}")
+          with ZipFile(archive) as package:
+              names = set(package.namelist())
+              required = {"__init__.py", "manifest.json"}
+              missing = required - names
+              if missing:
+                  raise SystemExit(f"Missing required files: {sorted(missing)}")
+              corrupt = package.testzip()
+              if corrupt:
+                  raise SystemExit(f"Corrupt archive member: {corrupt}")
+          PY
+      - name: Upload package to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG_NAME" src/audio_ldoce.ankiaddon --clobber

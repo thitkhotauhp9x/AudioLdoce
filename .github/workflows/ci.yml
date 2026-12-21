@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: snok/install-poetry@v1
+        with:
+          version: "2.4.1"
+          virtualenvs-in-project: true
+      - name: Install dependencies
+        run: poetry install --with dev --sync
+      - name: Ruff lint
+        run: poetry run ruff check .
+      - name: Ruff format
+        run: poetry run ruff format --check .
+      - name: Mypy
+        run: poetry run mypy src --check-untyped-defs --ignore-missing-imports
+      - name: Pyright
+        run: poetry run pyright src
+      - name: Pylint
+        run: poetry run pylint src/audio_ldoce src/build --disable=missing-module-docstring,missing-class-docstring,missing-function-docstring
+
+  tests:
+    name: Offline-safe tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: snok/install-poetry@v1
+        with:
+          version: "2.4.1"
+          virtualenvs-in-project: true
+      - name: Install dependencies
+        run: poetry install --with dev --sync
+      - name: Run deterministic tests
+        run: poetry run pytest -q tests/test_hash.py
+
+  build:
+    name: Build and validate Anki add-on
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: snok/install-poetry@v1
+        with:
+          version: "2.4.1"
+          virtualenvs-in-project: true
+      - name: Install dependencies
+        run: poetry install --with dev --sync
+      - name: Build add-on
+        run: poetry run build
+      - name: Validate ZIP
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          archive = Path("src/audio_ldoce.ankiaddon")
+          if not archive.is_file():
+              raise SystemExit(f"Missing build output: {archive}")
+          with ZipFile(archive) as package:
+              names = set(package.namelist())
+              required = {"__init__.py", "manifest.json"}
+              missing = required - names
+              if missing:
+                  raise SystemExit(f"Missing required files: {sorted(missing)}")
+              corrupt = package.testzip()
+              if corrupt:
+                  raise SystemExit(f"Corrupt archive member: {corrupt}")
+          print(f"Validated {archive} ({archive.stat().st_size} bytes)")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-ldoce-ankiaddon
+          path: src/audio_ldoce.ankiaddon
+          if-no-files-found: error
+          retention-days: 14
