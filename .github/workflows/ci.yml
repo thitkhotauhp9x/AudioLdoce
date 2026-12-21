@@ -25,7 +25,7 @@ jobs:
           python-version: "3.13"
       - uses: snok/install-poetry@v1
         with:
-          version: "2.1.4"
+          version: "2.4.1"
           virtualenvs-in-project: true
       - name: Install dependencies
         run: poetry install --with dev --sync
@@ -50,7 +50,7 @@ jobs:
           python-version: "3.13"
       - uses: snok/install-poetry@v1
         with:
-          version: "2.1.4"
+          version: "2.4.1"
           virtualenvs-in-project: true
       - name: Install dependencies
         run: poetry install --with dev --sync
@@ -67,7 +67,7 @@ jobs:
           python-version: "3.13"
       - uses: snok/install-poetry@v1
         with:
-          version: "2.1.4"
+          version: "2.4.1"
           virtualenvs-in-project: true
       - name: Install dependencies
         run: poetry install --with dev --sync
