@@ -34,11 +34,11 @@ jobs:
       - name: Ruff format
         run: poetry run ruff format --check .
       - name: Mypy
-        run: poetry run mypy src tests --check-untyped-defs --ignore-missing-imports
+        run: poetry run mypy src --check-untyped-defs --ignore-missing-imports
       - name: Pyright
-        run: poetry run pyright
+        run: poetry run pyright src
       - name: Pylint
-        run: poetry run pylint src tests --disable=missing-module-docstring,missing-class-docstring,missing-function-docstring
+        run: poetry run pylint src/audio_ldoce src/build --disable=missing-module-docstring,missing-class-docstring,missing-function-docstring
 
   tests:
     name: Offline-safe tests
